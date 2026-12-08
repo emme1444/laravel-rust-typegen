@@ -27,12 +27,22 @@ pub fn derive_shared_props(input: TokenStream) -> TokenStream {
         .into()
 }
 
-/// Exports a type to the frontend without tying it to a page, such as a form's request body.
+/// Exports a type to the frontend without tying it to a page.
 #[proc_macro_derive(Export)]
 pub fn derive_export(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
 
     expand_entry(&input, quote!(Export), quote!(impl ::typegen::Export for))
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
+}
+
+/// Exports an input type to the frontend without tying it to a page, such as a form's request body.
+#[proc_macro_derive(Input)]
+pub fn derive_input(input: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input as DeriveInput);
+
+    expand_entry(&input, quote!(Input), quote!(impl ::typegen::Input for))
         .unwrap_or_else(syn::Error::into_compile_error)
         .into()
 }

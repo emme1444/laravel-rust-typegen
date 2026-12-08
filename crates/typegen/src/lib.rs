@@ -35,7 +35,7 @@ use serde::Serialize;
 
 pub use config::TypegenConfig;
 pub use generate::Typegen;
-pub use laravel_rust_typegen_macros::{BroadcastEvent, Export, Page, SharedProps};
+pub use laravel_rust_typegen_macros::{BroadcastEvent, Export, Input, Page, SharedProps};
 pub use manifest::{Channel, Manifest, Parameter, Route};
 
 /// The props of an Inertia page component.
@@ -47,8 +47,11 @@ pub trait Page: Serialize + JsonSchema {
 /// The props every page shares, returned from `inertia::Middleware::share`.
 pub trait SharedProps: Serialize + JsonSchema {}
 
-/// A type exported to the frontend on its own, such as a form's request body.
+/// A type exported to the frontend on its own.
 pub trait Export: JsonSchema {}
+
+/// An input type exported to the frontend on its own, such as a form's request body.
+pub trait Input: JsonSchema {}
 
 /// Render the page whose props are `props`, so the component name always matches the type.
 pub fn render<P: Page>(props: P) -> laravel::inertia::Page {
@@ -157,6 +160,7 @@ pub mod __private {
         Page(&'static str),
         Shared,
         Export,
+        Input,
         /// A broadcast event, by the name it broadcasts under.
         Event(&'static str),
     }

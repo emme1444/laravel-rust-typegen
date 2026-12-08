@@ -71,13 +71,19 @@ impl Manifest {
     /// `app::http::handlers::`. Routes outside it, such as closures, are left out.
     pub fn build<'a>(routes: impl IntoIterator<Item = &'a RouteInfo>, handlers: &str) -> Self {
         // Props travel from Rust to the browser, so `Option` fields are always present, as `null`.
-        let mut generator = SchemaSettings::draft2020_12().for_serialize().into_generator();
+        let mut outputs = SchemaSettings::draft2020_12().for_serialize().into_generator();
+        let mut inputs = SchemaSettings::draft2020_12().for_deserialize().into_generator();
         let mut pages = BTreeMap::new();
         let mut shared = None;
         let mut events = BTreeMap::new();
 
         for entry in inventory::iter::<Entry> {
-            let (name, _) = (entry.schema)(&mut generator);
+            let generator = match entry.kind {
+                EntryKind::Input => &mut inputs,
+                _ => &mut outputs,
+            };
+
+            let (name, _) = (entry.schema)(generator);
 
             match entry.kind {
                 EntryKind::Page(component) => {
@@ -87,7 +93,7 @@ impl Manifest {
                 EntryKind::Event(event) => {
                     events.insert(event.to_owned(), name);
                 }
-                EntryKind::Export => {}
+                EntryKind::Export | EntryKind::Input => {}
             }
         }
 
@@ -97,12 +103,15 @@ impl Manifest {
             .collect();
         routes.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.uri.cmp(&b.uri)));
 
-        let schemas = generator
+        let mut definitions = outputs
             .take_definitions(true)
             .into_iter()
-            .collect::<BTreeMap<_, _>>()
-            .into_iter()
-            .collect();
+            .collect::<BTreeMap<_, _>>();
+        for (name, schema) in inputs.take_definitions(true) {
+            let existing = definitions.entry(name.clone()).or_insert_with(|| schema.clone());
+            assert!(*existing == schema, "`{name}` differs between input and output");
+        }
+        let schemas = definitions.into_iter().collect();
 
         Self {
             version: Self::VERSION,
